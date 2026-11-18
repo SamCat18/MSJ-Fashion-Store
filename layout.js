@@ -88,6 +88,11 @@ window.MSJLayout = (() => {
       const fallback = () => image.replaceWith('✦');
       if (image.complete && !image.naturalWidth) fallback(); else image.addEventListener('error', fallback, { once: true });
     });
+    // MSJ al día: APIs de clima, tipo de cambio y feriados (apis-extra.js), encima del boletín.
+    const apis = document.createElement('script');
+    apis.src = 'apis-extra.js?v=20261125';
+    apis.defer = true;
+    document.body.appendChild(apis);
   }
   function openMenu() { const menu = document.getElementById('mobile-menu'); menu.hidden = false; requestAnimationFrame(() => menu.classList.add('open')); document.getElementById('menu-toggle').setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; document.getElementById('menu-close').focus(); }
   function closeMenu() { const menu = document.getElementById('mobile-menu'); if (menu.hidden) return; menu.classList.remove('open'); document.getElementById('menu-toggle').setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; setTimeout(() => { menu.hidden = true; }, 200); }
