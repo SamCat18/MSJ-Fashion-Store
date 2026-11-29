@@ -331,33 +331,7 @@ revoke all on function public.emitir_comprobante() from public,anon,authenticate
 drop trigger if exists emitir_comprobante_on_paid on public.orders;
 create trigger emitir_comprobante_on_paid before update of payment_status on public.orders for each row execute function public.emitir_comprobante();
 
--- Aprobar: el equipo confirmó en su app que llegó el pago. Si el cliente escribió mal el número, se puede corregir aquí.
-create or replace function public.aprobar_pago_billetera(p_order uuid,p_operacion text default null)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_order public.orders%rowtype; v_op text := nullif(regexp_replace(coalesce(p_operacion,''),'\D','','g'),'');
-begin
-  if not (public.has_role('admin') or public.has_role('staff')) then raise exception 'Solo el equipo de MSJ puede verificar pagos.'; end if;
-  select * into v_order from public.orders where id = p_order for update;
-  if not found then raise exception 'Pedido no encontrado.'; end if;
-  if v_order.payment_method not in ('yape','lemon') or v_order.payment_status <> 'pending' or v_order.status = 'cancelled' then
-    raise exception 'Este pedido no tiene un pago por verificar.';
-  end if;
-  if v_op is not null and v_op is distinct from v_order.yape_operation then
-    if char_length(v_op) not between 4 and 12 then raise exception 'El número de operación debe tener de 4 a 12 dígitos.'; end if;
-    if exists (select 1 from public.payments where provider = v_order.payment_method and provider_reference = v_op and status <> 'failed' and order_id <> p_order) then
-      raise exception 'Ese número de operación ya está registrado en otro pedido.';
-    end if;
-    update public.payments set provider_reference = v_op where order_id = p_order and status = 'pending';
-  end if;
-  update public.orders set payment_status = 'paid',yape_operation = coalesce(v_op,yape_operation),
-    status = case when status = 'pending' then 'confirmed' else status end
-  where id = p_order returning * into v_order;
-  return jsonb_build_object('serie',v_order.comprobante_serie,'numero',v_order.comprobante_numero,
-    'codigo',v_order.comprobante_serie || '-' || lpad(v_order.comprobante_numero::text,8,'0'));
-end;
-$$;
-revoke all on function public.aprobar_pago_billetera(uuid,text) from public,anon;
-grant execute on function public.aprobar_pago_billetera(uuid,text) to authenticated;
+-- Aprobar: aprobar_pago_billetera(pedido, operación, monto) está en database/auditoria-apis.sql (compara el monto recibido con el total).
 
 -- Rechazar: la operación no existe o el monto no coincide. El pedido se anula, vuelve el stock y el uso del cupón,
 -- y el número de operación queda libre por si el cliente solo se equivocó al escribirlo.
@@ -446,9 +420,7 @@ $$;
 revoke all on function public.marcar_comprobante_enviado(uuid,text) from public,anon;
 grant execute on function public.marcar_comprobante_enviado(uuid,text) to authenticated;
 
--- ---------- Consulta de RUC (SUNAT) y DNI (RENIEC) desde la base de datos ----------
--- Usa la extensión http de Supabase y el servicio público apis.net.pe v1 (sin token). Solo clientes con sesión,
--- con un límite de 20 consultas por hora por cuenta para evitar abusos.
+-- ---------- Consulta de RUC (SUNAT): extensión http y registro de consultas (máximo 20 por hora por cuenta) ----------
 create extension if not exists http with schema extensions;
 create table if not exists public.document_lookups (
   id bigserial primary key, user_id uuid not null references public.profiles(id) on delete cascade,
@@ -458,30 +430,4 @@ create index if not exists document_lookups_user_idx on public.document_lookups(
 alter table public.document_lookups enable row level security;
 revoke all on public.document_lookups from public,anon,authenticated;
 
-create or replace function public.consulta_documento(p_tipo text,p_numero text)
-returns jsonb language plpgsql volatile security definer set search_path = '' as $$
-declare
-  v_numero text := regexp_replace(coalesce(p_numero,''),'\D','','g');
-  v_tipo text := lower(coalesce(p_tipo,'')); v_response extensions.http_response; v_data jsonb; v_nombre text;
-begin
-  if auth.uid() is null then raise exception 'Inicia sesión para consultar.'; end if;
-  if v_tipo = 'ruc' and v_numero !~ '^(10|20)[0-9]{9}$' then raise exception 'El RUC debe tener 11 dígitos y empezar con 10 o 20.'; end if;
-  if v_tipo = 'dni' and v_numero !~ '^[0-9]{8}$' then raise exception 'El DNI debe tener 8 dígitos.'; end if;
-  if v_tipo not in ('ruc','dni') then raise exception 'Tipo de documento no válido.'; end if;
-  if (select count(*) from public.document_lookups where user_id = auth.uid() and created_at > now() - interval '1 hour') >= 20 then
-    raise exception 'Llegaste al límite de consultas por hora. Escribe los datos a mano.';
-  end if;
-  insert into public.document_lookups (user_id,tipo) values (auth.uid(),v_tipo);
-  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS','6000');
-  select * into v_response from extensions.http_get('https://api.apis.net.pe/v1/' || v_tipo || '?numero=' || v_numero);
-  if v_response.status <> 200 then return jsonb_build_object('encontrado',false); end if;
-  begin v_data := v_response.content::jsonb; exception when others then return jsonb_build_object('encontrado',false); end;
-  v_nombre := nullif(trim(coalesce(v_data ->> 'nombre',v_data ->> 'razonSocial','')),'');
-  if v_nombre is null then return jsonb_build_object('encontrado',false); end if;
-  return jsonb_build_object('encontrado',true,'tipo',v_tipo,'numero',v_numero,'nombre',v_nombre,
-    'estado',coalesce(v_data ->> 'estado',''),'condicion',coalesce(v_data ->> 'condicion',''),
-    'direccion',trim(coalesce(v_data ->> 'direccion','')),'fuente',case when v_tipo = 'ruc' then 'SUNAT' else 'RENIEC' end);
-end;
-$$;
-revoke all on function public.consulta_documento(text,text) from public,anon;
-grant execute on function public.consulta_documento(text,text) to authenticated;
+-- La función consulta_documento (solo RUC; el DNI no se consulta por privacidad) está en database/auditoria-apis.sql.

@@ -56,6 +56,11 @@ Deno.serve(async (request) => {
 
       if (job.action === "publicar") {
         if (listing.ml_item_id) { await done(job.id, "omitido", "Ya estaba publicado"); summary.omitido++; continue; }
+        // Sin stock no se publica: Mercado Libre vendería una unidad que no existe. Queda en borrador para volver a publicarlo.
+        if (stock <= 0) {
+          await admin.from("ml_listings").update({ status: "borrador", last_error: "Sin stock: repón stock y vuelve a pulsar «Publicar».", updated_at: new Date().toISOString() }).eq("id", listing.id);
+          await done(job.id, "omitido", "Sin stock"); summary.omitido++; continue;
+        }
         let categoryId = listing.ml_category_id;
         if (!categoryId) {
           // Predictor de categorías de Mercado Libre a partir del nombre del producto.
@@ -71,7 +76,7 @@ Deno.serve(async (request) => {
           method: "POST",
           body: JSON.stringify({
             title: String(product.name).slice(0, 60), category_id: categoryId, price, currency_id: "PEN",
-            available_quantity: Math.max(1, stock), buying_mode: "buy_it_now", condition: "new",
+            available_quantity: stock, buying_mode: "buy_it_now", condition: "new",
             listing_type_id: listing.listing_type || config.listing_type || "gold_special", pictures,
             attributes: [{ id: "BRAND", value_name: (product.brands as Record<string, any>)?.name || "MSJ" }],
           }),

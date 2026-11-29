@@ -1,3 +1,6 @@
 /backups/*
 !/backups/.gitkeep
 /MSJ Fashion/
+
+# Archivos temporales de la CLI de Supabase
+supabase/.temp/

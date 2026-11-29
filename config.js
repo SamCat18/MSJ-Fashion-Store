@@ -46,9 +46,11 @@ window.STORE_CONFIG = {
   catalogSource: 'supabase',
   // Funciones opcionales. passkeys (huella / rostro): ponlo en true solo cuando la Edge Function «passkeys»
   // esté desplegada y la tienda publicada con HTTPS; mientras sea false, esas opciones no se muestran.
-  // mercadoPago / mercadoLibre: APAGADOS hasta tener las credenciales (ver docs/integraciones-mercado-pago-libre.md).
+  // mercadoPago: encendido. La opción aparece en el checkout solo si además está activada en Panel → Integraciones.
+  // mercadoLibre: encendido. Solo cambia el aviso del panel; la sincronización empieza cuando conectes la cuenta
+  // y actives la integración en Panel → Integraciones (ver docs/integraciones-mercado-pago-libre.md).
   // mishiAI: respuestas con IA (Claude) en M.I.S.H.I.; actívalo después de desplegar la Edge Function «mishi-ai».
-  features: { passkeys: false, mercadoPago: false, mercadoLibre: false, mishiAI: false },
+  features: { passkeys: false, mercadoPago: true, mercadoLibre: true, mishiAI: false },
   // Respaldo sin base de datos (el panel → Centro 2026 → Personalización manda cuando database/v2026.sql está instalado).
   season: { mode: 'christmas', enabled: true, starts_at: '2026-11-01T00:00:00-05:00', ends_at: '2027-01-07T00:00:00-05:00', snow: true, lights: true,
     headline: 'Navidad MSJ', subline: 'Regalos que se sienten como un abrazo. Envolvemos gratis cada pedido.', gift_wrap: true },

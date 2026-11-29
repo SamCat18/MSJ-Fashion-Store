@@ -19,8 +19,11 @@ window.MSJMishiAI = (() => {
   }
   function candidates(question) {
     const products = app().visibleProducts?.() || [];
-    const found = window.MSJSearch ? window.MSJSearch.search(question, {products, limit: 14}).map(hit => hit.product) : [];
-    const extra = products.filter(product => !found.includes(product) && (product.is_new || Number(product.discount_percent) > 0)).slice(0, 24 - found.length);
+    // Lo que coincide con la búsqueda va primero si hay stock; el relleno (novedades y ofertas) solo con stock.
+    const inStock = product => product.purchasable !== false;
+    const hits = window.MSJSearch ? window.MSJSearch.search(question, {products, limit: 14}).map(hit => hit.product) : [];
+    const found = [...hits.filter(inStock), ...hits.filter(product => !inStock(product))];
+    const extra = products.filter(product => !found.includes(product) && inStock(product) && (product.is_new || Number(product.discount_percent) > 0)).slice(0, 24 - found.length);
     return [...found, ...extra].slice(0, 24).map(product => ({
       slug: product.slug, name: product.name, category: product.category_name || '', audience: product.audience || '',
       price: app().memberPrice ? app().memberPrice(product) : product.price, colors: product.colors || [],

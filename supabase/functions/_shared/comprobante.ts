@@ -1,7 +1,8 @@
 // Comprobante (boleta o factura) por correo, compartido por las funciones que confirman pagos automáticamente.
-// Usa Resend (RESEND_API_KEY, COMPROBANTE_FROM) igual que enviar-comprobante. Datos del emisor opcionales:
+// Envía con Gmail o Resend (ver _shared/correo.ts), igual que enviar-comprobante. Datos del emisor opcionales:
 //   supabase secrets set BUSINESS_LEGAL_NAME="MSJ Fashion Store S.A.C." BUSINESS_RUC=20XXXXXXXXX BUSINESS_ADDRESS="..."
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { correoConfigurado, sendEmail } from "./correo.ts";
 
 const escapeHtml = (value: unknown) =>
   String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]!));
@@ -45,26 +46,20 @@ export function comprobanteHtml(doc: Comprobante) {
 
 // Lee el comprobante con el service_role y lo envía. Devuelve el motivo si no se pudo (no lanza errores).
 export async function sendComprobante(admin: SupabaseClient, orderId: string): Promise<{ sent: boolean; reason?: string }> {
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  if (!resendKey) return { sent: false, reason: "sin RESEND_API_KEY" };
+  if (!correoConfigurado()) return { sent: false, reason: "sin correo configurado (Gmail o Resend)" };
   const { data, error } = await admin.rpc("comprobante_pedido", { p_order: orderId });
   if (error || !data) return { sent: false, reason: "comprobante no emitido" };
   const doc = data as Comprobante;
   if (doc.enviado) return { sent: false, reason: "ya enviado" };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doc.correo || "")) return { sent: false, reason: "sin correo válido" };
   const kind = doc.tipo === "factura" ? "Factura" : "Boleta";
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: Deno.env.get("COMPROBANTE_FROM") || "MSJ Fashion Store <onboarding@resend.dev>",
-      to: [doc.correo],
-      subject: `${kind} ${doc.codigo} · MSJ Fashion Store`,
-      html: comprobanteHtml(doc),
-      text: `${kind} ${doc.codigo}\nPedido ${String(doc.pedido).slice(0, 8).toUpperCase()} · Total ${money(doc.total)}\nTambién la encuentras en Mi cuenta › Mis pedidos.`,
-    }),
-  }).catch(() => null);
-  if (!response?.ok) return { sent: false, reason: "el servicio de correo rechazó el envío" };
+  const result = await sendEmail({
+    to: doc.correo,
+    subject: `${kind} ${doc.codigo} · MSJ Fashion Store`,
+    html: comprobanteHtml(doc),
+    text: `${kind} ${doc.codigo}\nPedido ${String(doc.pedido).slice(0, 8).toUpperCase()} · Total ${money(doc.total)} (incluye IGV ${money(doc.igv)})\nTambién la encuentras en Mi cuenta › Mis pedidos.`,
+  });
+  if (!result.ok) return { sent: false, reason: result.error };
   await admin.rpc("marcar_comprobante_enviado", { p_order: orderId, p_email: doc.correo });
   return { sent: true };
 }

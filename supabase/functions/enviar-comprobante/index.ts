@@ -1,10 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { correoConfigurado, sendEmail } from "../_shared/correo.ts";
 
 // Envía la boleta o factura al correo del cliente cuando el equipo aprueba su pago (Yape, Lemon o contra entrega).
-// La llama el panel de administración justo después de aprobar. Usa Resend (https://resend.com) para el envío.
-// Configúralo con:
-//   supabase secrets set RESEND_API_KEY=re_xxx
-//   supabase secrets set COMPROBANTE_FROM="MSJ Fashion Store <boletas@tu-dominio.com>"   (dominio verificado en Resend)
+// La llama el panel de administración justo después de aprobar. Envía con la API de Gmail o con Resend:
+// los secretos de cada opción están en supabase/functions/_shared/correo.ts y la guía en docs/correo-gmail.md.
 // Despliega con: supabase functions deploy enviar-comprobante
 // Requiere database/campaigns.sql (comprobante_pedido y marcar_comprobante_enviado).
 
@@ -81,11 +80,9 @@ Deno.serve(async (request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("COMPROBANTE_FROM") || "MSJ Fashion Store <onboarding@resend.dev>";
   const authorization = request.headers.get("Authorization");
   if (!supabaseUrl || !anonKey || !authorization) return respond({ error: "Configuración o sesión incompleta." }, 401);
-  if (!resendKey) return respond({ error: "Falta configurar el envío de correos (RESEND_API_KEY)." }, 500);
+  if (!correoConfigurado()) return respond({ error: "Falta configurar el envío de correos (Gmail o Resend)." }, 500);
 
   // Todo se consulta con la sesión de quien llama: las funciones SQL verifican que sea del equipo (admin o personal).
   const caller = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } } });
@@ -112,26 +109,13 @@ Deno.serve(async (request) => {
 
   const emisor = { legalName: clean(body.emisor?.legalName), ruc: clean(body.emisor?.ruc, 11), address: clean(body.emisor?.address) };
   const kind = comprobante.tipo === "factura" ? "Factura" : "Boleta";
-  let sent: Response;
-  try {
-    sent = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: [comprobante.correo],
-        subject: `${kind} ${comprobante.codigo} · MSJ Fashion Store`,
-        html: emailHtml(comprobante, emisor),
-        text: `${kind} ${comprobante.codigo}\nPedido ${String(comprobante.pedido).slice(0, 8).toUpperCase()} · Total ${money(comprobante.total)}\nTambién la encuentras en Mi cuenta › Mis pedidos.`,
-      }),
-    });
-  } catch {
-    return respond({ error: "No se pudo conectar con el servicio de correo." }, 502);
-  }
-  if (!sent.ok) {
-    const detail = await sent.json().catch(() => ({})) as { message?: string };
-    return respond({ error: `El servicio de correo rechazó el envío${detail.message ? `: ${detail.message}` : "."}` }, 502);
-  }
+  const sent = await sendEmail({
+    to: comprobante.correo,
+    subject: `${kind} ${comprobante.codigo} · MSJ Fashion Store`,
+    html: emailHtml(comprobante, emisor),
+    text: `${kind} ${comprobante.codigo}\nPedido ${String(comprobante.pedido).slice(0, 8).toUpperCase()} · Total ${money(comprobante.total)} (incluye IGV ${money(comprobante.igv)})\nTambién la encuentras en Mi cuenta › Mis pedidos.`,
+  });
+  if (!sent.ok) return respond({ error: sent.error ? sent.error.charAt(0).toUpperCase() + sent.error.slice(1) : "No se pudo enviar el correo." }, 502);
   await caller.rpc("marcar_comprobante_enviado", { p_order: orderId, p_email: comprobante.correo });
   return respond({ sent: true, to: comprobante.correo, codigo: comprobante.codigo });
 });

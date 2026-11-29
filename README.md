@@ -4,7 +4,7 @@ Prototipo web en HTML, CSS y JavaScript conectado al proyecto Supabase configura
 
 ## Versión 2026: qué hay de nuevo y cómo activarlo
 
-**Instalación (en este orden, en Supabase → SQL Editor):** `database/schema.sql` → `database/campaigns.sql` → `database/gestion.sql` → **`database/v2026.sql`**. Todos son idempotentes. Si vuelves a ejecutar uno anterior, ejecuta otra vez `v2026.sql` al final. Luego, en el panel → Productos e inventario, pulsa **Cargar catálogo MSJ**: sube los 207 productos con su stock. La tienda usa `catalogSource: 'supabase'`, así que muestra **solo** lo que está en la base.
+**Instalación (en este orden, en Supabase → SQL Editor):** `database/schema.sql` → `database/campaigns.sql` → `database/gestion.sql` → **`database/v2026.sql`** → **`database/auditoria-apis.sql`**. Todos son idempotentes. Si vuelves a ejecutar uno anterior, ejecuta otra vez `v2026.sql` y `auditoria-apis.sql` al final. `auditoria-apis.sql` (correcciones de la auditoría de APIs) solo depende de `campaigns.sql`, así que puedes ejecutarlo ya aunque `v2026.sql` esté pendiente. Luego, en el panel → Productos e inventario, pulsa **Cargar catálogo MSJ**: sube los 207 productos con su stock. La tienda usa `catalogSource: 'supabase'`, así que muestra **solo** lo que está en la base.
 
 **Cuentas (importante):** en Supabase → Authentication → URL Configuration, pon tu dominio en **Site URL** y agrega `https://tu-dominio/cuenta.html` (y `http://localhost:5500/cuenta.html` para pruebas) en **Redirect URLs**. Sin esto, los enlaces de «confirmar cuenta» y «recuperar contraseña» llevan a una dirección equivocada. Ahora la tienda ofrece **Reenviar el correo** y **¿Olvidaste tu contraseña?**.
 

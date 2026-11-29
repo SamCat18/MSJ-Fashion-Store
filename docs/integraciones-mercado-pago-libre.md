@@ -24,7 +24,7 @@ Todo está instalado y **apagado**. La tienda no muestra nada hasta que complete
    - guarda el aviso en `integration_events` (un mismo aviso no se procesa dos veces);
    - consulta el pago en `GET /v1/payments/{id}`. Nunca confía en el cuerpo del aviso;
    - llama a `mp_apply_payment`, que comprueba que el monto y la moneda (PEN) coincidan con el pedido.
-4. Si el pago está aprobado: pedido **pagado y confirmado**, boleta o factura emitida, puntos sumados, aviso al cliente y comprobante enviado por correo (si configuraste Resend).
+4. Si el pago está aprobado: pedido **pagado y confirmado**, boleta o factura emitida, puntos sumados, aviso al cliente y comprobante enviado por correo (si configuraste Gmail o Resend: ver `docs/correo-gmail.md`).
 5. Si nadie paga a tiempo, `run_automations` cancela el pedido y el stock vuelve solo. Si el pago llega tarde y aún hay stock, el pedido se reactiva. Si ya no hay stock, el pedido queda marcado para reembolso.
 
 ## Paso a paso: Mercado Pago
@@ -53,6 +53,12 @@ Todo está instalado y **apagado**. La tienda no muestra nada hasta que complete
 
 ## Paso a paso: Mercado Libre
 
+`features.mercadoLibre` ya está en `true` en `config.js`. Solo cambia el aviso del panel: nada se publica hasta que conectes la cuenta y actives la integración.
+
+0. **Base de datos y herramientas** (una sola vez):
+   - En Supabase → SQL Editor, ejecuta en este orden: `database/promociones-informe.sql` → `database/v2026.sql` → `database/auditoria-apis.sql`. `v2026.sql` crea las tablas de Mercado Libre y no corre si falta `promociones-informe.sql`.
+   - Instala la CLI de Supabase en Windows. Descarga `supabase_windows_amd64.tar.gz` de la página de versiones de github.com/supabase/cli, descomprímelo y deja `supabase.exe` en una carpeta de tu PATH. Si tienes Scoop, también puedes usar `scoop bucket add supabase https://github.com/supabase/scoop-bucket.git` y luego `scoop install supabase`.
+   - `supabase login` y `supabase link --project-ref minqplrkeatulamldvvb`.
 1. Cuenta de vendedor en Mercado Libre Perú.
 2. En `developers.mercadolibre.com.pe` crea una aplicación:
    - URI de redirect: `https://minqplrkeatulamldvvb.supabase.co/functions/v1/ml-oauth`
@@ -76,6 +82,10 @@ Todo está instalado y **apagado**. La tienda no muestra nada hasta que complete
    $$);
    ```
 8. `config.js`: `features.mercadoLibre = true`.
+
+**Comisiones e IGV:** Mercado Libre cobra una comisión por venta más el IGV de esa comisión. Por defecto el precio en Mercado Libre es el mismo de la tienda (`price_markup_percent = 0`). Si más adelante quieres trasladar la comisión al precio, sube ese porcentaje en la publicación (de 0 a 60 %).
+
+**Sin stock no se publica:** si un producto tiene stock 0, queda en borrador con el aviso «Sin stock». Repón stock y vuelve a pulsar **Publicar**.
 
 **Límites de esta primera versión:** cada producto se publica como un solo ítem. El stock es la suma de las tallas, y las tallas y colores van en la descripción. Las variaciones de Mercado Libre necesitan los atributos de cada categoría; cuando quieras activarlas, se completan en `ml_listings.variation_map`.
 

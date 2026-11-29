@@ -474,6 +474,8 @@ button.mobile-link{width:100%;border:0;border-bottom:1px solid var(--line);backg
 .wallet-box{display:flex;gap:14px;align-items:flex-start;border:1px solid #742284;border-radius:6px;padding:12px;margin:6px 0 10px;background:#faf5fb}
 .wallet-box.lemon{border-color:#00a844;background:#f3fbf5}
 .wallet-box[hidden]{display:none}
+.wallet-copy-amount{margin-left:6px;padding:2px 10px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.wallet-box small{display:inline-block;margin-top:4px}
 .wallet-box img{width:170px;height:auto;object-fit:contain;border-radius:6px;flex:none}
 .wallet-box p{font-size:12px;margin:0 0 6px}
 .wallet-box input{width:100%;padding:9px;border:1px solid #d7d1c5;border-radius:4px;font-size:15px;letter-spacing:1px}
