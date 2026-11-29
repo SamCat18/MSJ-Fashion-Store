@@ -21,8 +21,11 @@ window.MSJSeason = (() => {
   const pad = value => String(value).padStart(2, '0');
 
   // ---------- Nieve ligera en toda la página: canvas fijo sobre la pantalla; se pausa con la pestaña oculta ----------
+  // Con «reducir movimiento» activado en el dispositivo nieva igual, pero suave: menos copos, más lentos y sin girar.
+  // Quien no la quiera la apaga en MSJ Studio («Decoración navideña»).
   function startSnow() {
-    if (snow || reduceMotion || !festiveAllowed()) return;
+    if (snow || !festiveAllowed()) return;
+    const gentle = reduceMotion, pace = gentle ? .45 : 1;
     const canvas = document.createElement('canvas');
     canvas.className = 'season-snow';
     canvas.setAttribute('aria-hidden', 'true');
@@ -30,14 +33,14 @@ window.MSJSeason = (() => {
     const context = canvas.getContext('2d');
     const ratio = Math.min(2, devicePixelRatio || 1);
     let width = 0, height = 0, flakes = [], frame = 0, running = true;
-    const count = () => innerWidth < 700 ? 34 : 70;
+    const count = () => gentle ? (innerWidth < 700 ? 24 : 45) : (innerWidth < 700 ? 45 : 90);
     function resize() {
       width = innerWidth; height = innerHeight;
       canvas.width = width * ratio; canvas.height = height * ratio;
       canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       // Uno de cada 6 copos es un cristal de nieve de 6 brazos que gira despacio; el resto son puntos suaves.
-      flakes = Array.from({length: count()}, (_, index) => ({x: Math.random() * width, y: Math.random() * height, r: .8 + Math.random() * 2.4, s: .25 + Math.random() * .7, d: Math.random() * Math.PI * 2, crystal: index % 6 === 0, size: 5 + Math.random() * 4, a: Math.random() * Math.PI}));
+      flakes = Array.from({length: count()}, (_, index) => ({x: Math.random() * width, y: Math.random() * height, r: .8 + Math.random() * 2.4, s: (.25 + Math.random() * .7) * pace, d: Math.random() * Math.PI * 2, crystal: index % 6 === 0, size: 5 + Math.random() * 4, a: Math.random() * Math.PI}));
     }
     // El fondo de la tienda es crema: los copos llevan un borde azul hielo para verse sobre fondo claro y oscuro.
     // (En modo oscuro la página se invierte con un filtro, por eso ahí se pintan en tono oscuro.)
@@ -57,7 +60,7 @@ window.MSJSeason = (() => {
       context.clearRect(0, 0, width, height);
       const dark = document.documentElement.classList.contains('msj-dark');
       for (const flake of flakes) {
-        flake.y += flake.s; flake.d += .01; flake.x += Math.sin(flake.d) * .35; flake.a += .004;
+        flake.y += flake.s; flake.d += .01 * pace; flake.x += Math.sin(flake.d) * .35 * pace; if (!gentle) flake.a += .004;
         if (flake.y > height + 10) { flake.y = -10; flake.x = Math.random() * width; }
         if (flake.crystal) { crystal(flake, dark); continue; }
         context.fillStyle = dark ? 'rgba(60,52,40,.5)' : 'rgba(160,186,218,.6)';
