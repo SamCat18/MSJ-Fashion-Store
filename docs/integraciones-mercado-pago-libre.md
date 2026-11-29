@@ -24,7 +24,7 @@ Todo está instalado y **apagado**. La tienda no muestra nada hasta que complete
    - guarda el aviso en `integration_events` (un mismo aviso no se procesa dos veces);
    - consulta el pago en `GET /v1/payments/{id}`. Nunca confía en el cuerpo del aviso;
    - llama a `mp_apply_payment`, que comprueba que el monto y la moneda (PEN) coincidan con el pedido.
-4. Si el pago está aprobado: pedido **pagado y confirmado**, boleta o factura emitida, puntos sumados, aviso al cliente y comprobante enviado por correo (si configuraste Gmail o Resend: ver `docs/correo-gmail.md`).
+4. Si el pago está aprobado: pedido **pagado y confirmado**, boleta o factura emitida, puntos sumados, aviso al cliente y comprobante enviado por correo (si configuraste Gmail: ver `docs/correo-gmail.md`).
 5. Si nadie paga a tiempo, `run_automations` cancela el pedido y el stock vuelve solo. Si el pago llega tarde y aún hay stock, el pedido se reactiva. Si ya no hay stock, el pedido queda marcado para reembolso.
 
 ## Paso a paso: Mercado Pago

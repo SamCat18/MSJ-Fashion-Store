@@ -1,63 +1,51 @@
-# Enviar boletas y facturas con la API de Gmail
+# Enviar boletas y facturas desde tu Gmail
 
-Las boletas y facturas se envían desde tu cuenta de Gmail a cualquier cliente, sin dominio propio. La función `supabase/functions/_shared/correo.ts` usa Gmail cuando están sus 4 secretos. Si faltan, usa Resend.
+Las boletas y facturas salen desde el Gmail de la tienda, a cualquier cliente, sin dominio propio. El código está en `supabase/functions/_shared/correo.ts` y lo usan `enviar-comprobante` (botón **Enviar boleta** del panel) y `mp-webhook` (pagos de Mercado Pago).
 
-Necesitas una sola vez: la CLI de Supabase instalada y enlazada (ver `docs/integraciones-mercado-pago-libre.md`, paso 0).
+## Opción recomendada: contraseña de aplicación (sin Google Cloud)
 
-## 1. Proyecto en Google Cloud
+### 1. Activar la verificación en 2 pasos
+Entra a **myaccount.google.com/security** con el Gmail de la tienda. En "Cómo inicias sesión en Google", activa la **Verificación en 2 pasos** si no la tienes. Google no da contraseñas de aplicación sin ella.
 
-1. Entra a **console.cloud.google.com** con el Gmail de la tienda y crea un proyecto, por ejemplo "MSJ Correo".
-2. Ve a **APIs y servicios → Biblioteca**, busca **Gmail API** y pulsa **Habilitar**.
+### 2. Crear la contraseña de aplicación
+1. Entra a **myaccount.google.com/apppasswords**.
+2. Nombre de la app: `MSJ Fashion Store` → **Crear**.
+3. Google muestra una contraseña de **16 letras** en 4 grupos (`abcd efgh ijkl mnop`). Cópiala: solo se muestra una vez.
 
-## 2. Pantalla de consentimiento
+Esta contraseña solo sirve para enviar correos desde programas. Tu contraseña normal de Gmail no cambia.
 
-1. Ve a **APIs y servicios → Pantalla de consentimiento de OAuth** (o **Google Auth Platform**).
-2. Tipo de usuario: **Externo**. Pon el nombre "MSJ Fashion Store" y tu correo como contacto.
-3. En **Público**, pulsa **Publicar app** para pasarla a **En producción**.
+### 3. Guardarla en Supabase
+En la terminal de VS Code, no en el chat ni en `config.js`:
 
-> Este paso es importante. Si la app se queda en modo "Prueba", Google anula el permiso a los 7 días y los correos dejan de salir. Como solo tú vas a autorizar la app, no necesitas que Google la verifique.
-
-## 3. Credenciales OAuth
-
-1. Ve a **Credenciales → Crear credenciales → ID de cliente de OAuth**.
-2. Tipo: **Aplicación web**.
-3. En **URI de redireccionamiento autorizados**, agrega: `https://developers.google.com/oauthplayground`
-4. Guarda el **ID de cliente** y el **Secreto del cliente**.
-
-## 4. Sacar el token de actualización (refresh token)
-
-1. Abre **developers.google.com/oauthplayground**.
-2. Pulsa el engranaje (arriba a la derecha), marca **Use your own OAuth credentials** y pega el ID y el secreto del paso 3.
-3. A la izquierda, en "Input your own scopes", escribe `https://www.googleapis.com/auth/gmail.send` y pulsa **Authorize APIs**.
-4. Entra con el Gmail de la tienda. Google mostrará "Google no verificó esta app": pulsa **Configuración avanzada → Ir a MSJ Fashion Store** y acepta.
-5. Pulsa **Exchange authorization code for tokens** y copia el **Refresh token** (empieza con `1//`).
-
-El permiso `gmail.send` solo deja **enviar** correos. No permite leer tu bandeja.
-
-## 5. Guardar los secretos y desplegar
-
-En tu computadora, no en el chat ni en `config.js`:
-
-```bash
-supabase secrets set GMAIL_CLIENT_ID=xxxx.apps.googleusercontent.com GMAIL_CLIENT_SECRET=xxxx GMAIL_REFRESH_TOKEN=1//xxxx GMAIL_SENDER=tucorreo@gmail.com
-supabase functions deploy enviar-comprobante
-supabase functions deploy mp-webhook --no-verify-jwt
+```
+supabase secrets set GMAIL_SENDER=tucorreo@gmail.com GMAIL_APP_PASSWORD=abcdefghijklmnop --project-ref minqplrkeatulamldvvb
 ```
 
-`GMAIL_SENDER` tiene que ser el mismo Gmail con el que autorizaste en el paso 4.
+Escribe la contraseña **sin espacios**. Elige **Yes** y pulsa Enter.
 
-## 6. Probar
-
-En el panel, abre un pedido pagado y pulsa **Enviar boleta**. Debe llegar al correo del cliente desde tu Gmail.
+### 4. Probar
+En el panel, abre un pedido pagado y pulsa **Enviar boleta**. Debe llegar al cliente desde tu Gmail. También queda en tu carpeta **Enviados**.
 
 ## Problemas frecuentes
 
 | Mensaje | Qué hacer |
 |---|---|
-| "el permiso de Gmail venció o se revocó" | La app quedó en modo Prueba o cambiaste la contraseña. Publica la app (paso 2) y repite el paso 4. |
-| "Gmail rechazó el envío" | Revisa que `GMAIL_SENDER` sea la cuenta que autorizaste. |
-| Los correos llegan a spam | Pide a los primeros clientes que marquen "No es spam". Con un dominio propio y Resend se entrega mejor. |
+| "Gmail no aceptó la contraseña de aplicación" | Revisa que `GMAIL_SENDER` sea el mismo Gmail donde creaste la contraseña y que la escribiste sin espacios. Si la borraste en Google, crea otra. |
+| "no se pudo conectar con el servidor de Gmail" | Avísale al equipo técnico: el servidor no pudo conectarse a `smtp.gmail.com:465`. |
+| Los correos llegan a spam | Pide a los primeros clientes que marquen "No es spam". |
 
-**Límite:** una cuenta de Gmail gratuita envía hasta unos 500 correos por día. Alcanza de sobra para la tienda.
+**Límite:** una cuenta de Gmail gratuita envía hasta unos 500 correos por día.
 
-**Para quitar el permiso:** myaccount.google.com/permissions → MSJ Fashion Store → Quitar acceso.
+**Para quitar el acceso:** myaccount.google.com/apppasswords → borra "MSJ Fashion Store".
+
+## Alternativa: API de Gmail con OAuth (Google Cloud)
+
+Sirve solo si tu proyecto de Google Cloud permite configurar OAuth. Los proyectos "de nivel inicial" no lo permiten sin activar la facturación.
+
+1. Habilita la **Gmail API** en el proyecto.
+2. Configura la **pantalla de consentimiento** (Externo) y publícala en **En producción**. Si queda en "Prueba", el permiso vence a los 7 días.
+3. Crea credenciales: **ID de cliente de OAuth**, tipo **Aplicación web**, con el URI de redireccionamiento `https://developers.google.com/oauthplayground`.
+4. En **developers.google.com/oauthplayground**: en el engranaje, marca "Use your own OAuth credentials". Usa el permiso `https://www.googleapis.com/auth/gmail.send` y luego "Exchange authorization code for tokens" para copiar el **Refresh token**.
+5. Guarda los secretos `GMAIL_SENDER`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` y `GMAIL_REFRESH_TOKEN`.
+
+Si están configuradas las dos opciones, se usa la contraseña de aplicación.
