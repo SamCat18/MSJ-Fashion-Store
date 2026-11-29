@@ -14,6 +14,9 @@ window.STORE_CONFIG = {
   },
   // Monto (PEN) desde el que el envío es gratis; null para ocultar la barra de envío gratis.
   freeShippingFrom: null,
+  // false = la tienda solo cobra con Mercado Pago (se confirma solo). true = muestra además contra entrega y los QR
+  // de Yape/Lemon, que el equipo aprueba a mano. Debe coincidir con store_settings 'payments' (database/automatico-2026.sql).
+  manualPayments: false,
   // Pago con billeteras por QR. El dinero llega directo a tu Yape o a tu Lemon (y de ahí a la cuenta o tarjeta vinculada);
   // el equipo confirma cada número de operación en el panel. Deja qrImage vacío para ocultar una billetera.
   // number es opcional (celular para yapear sin escanear).

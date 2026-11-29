@@ -45,7 +45,7 @@ window.MSJLayout = (() => {
   const menuLink = (menu, item) => Array.isArray(item) ? `<a href="${escape(item[1])}">${escape(item[0])}</a>` : `<a href="${item === 'perfumes' && menu.key !== 'perfumes' ? `perfumes.html?a=${menu.label}` : `${menu.href}?c=${item}`}">${escape(catName(item))}</a>`;
   const megaPanel = menu => `<div class="mega-panel" id="mega-${menu.key}" role="region" aria-label="${escape(menu.label)}"><div class="mega-columns">${menu.columns.map(([title, items]) => `<div class="mega-column"><h3>${escape(title)}</h3>${items.map(item => menuLink(menu, item)).join('')}</div>`).join('')}<a class="mega-all" href="${menu.href}">Ver todo ${escape(menu.label)} →</a></div><a class="mega-promo" href="${escape(menu.promo.href)}"><img src="${image(menu.promo.image)}" alt="" loading="lazy"><strong>${escape(menu.promo.title)}</strong><span>${escape(menu.promo.text)}</span></a></div>`;
   const header = `<a class="skip-link" href="#main">Saltar al contenido</a>
-  <div class="announcement">ENVÍOS A TODO EL PERÚ <span>•</span> PAGO CONTRA ENTREGA <span>•</span> CUPÓN <strong>BIENVENIDA10</strong> EN TU PRIMERA COMPRA</div>
+  <div class="announcement">ENVÍOS A TODO EL PERÚ <span>•</span> PAGA CON MERCADO PAGO <span>•</span> CUPÓN <strong>BIENVENIDA10</strong> EN TU PRIMERA COMPRA</div>
   <header class="topbar shop-topbar">
     <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
     <a class="wordmark" href="index.html" aria-label="MSJ Fashion Store, inicio">MSJ<small>FASHION STORE</small></a>

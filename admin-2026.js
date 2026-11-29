@@ -30,13 +30,15 @@
     <button class="side-link" data-view="personalize"><span>🎨</span>Personalización</button>
     <button class="side-link" data-view="integrations"><span>🔌</span>Integraciones</button>
     <button class="side-link" data-view="searches"><span>🔎</span>Búsquedas</button>
+    <button class="side-link" data-view="metrics"><span>📈</span>Visitas y me gusta</button>
     <p class="sidebar-label">OPERACIÓN</p>`);
   $('.admin-main')?.insertAdjacentHTML('beforeend', `
     <section class="admin-view" id="view-insights"><div class="page-heading"><div><p class="eyebrow">CENTRO 2026</p><h1>Resumen en vivo</h1></div><button class="secondary-button compact" data-c26-refresh="insights">Actualizar</button></div><div id="insights-body"></div></section>
     <section class="admin-view" id="view-automation"><div class="page-heading"><div><p class="eyebrow">INVENTARIO INTELIGENTE</p><h1>Automatización y stock</h1></div><button class="primary-button compact" id="run-automations">▶ Ejecutar ahora</button></div><div id="automation-body"></div></section>
     <section class="admin-view" id="view-personalize"><div class="page-heading"><div><p class="eyebrow">TIENDA</p><h1>Personalización</h1></div><a class="secondary-button compact" href="index.html?season=navidad&amp;teaser=1" target="_blank" rel="noopener">Ver en la tienda ↗</a></div><div id="personalize-body"></div></section>
     <section class="admin-view" id="view-integrations"><div class="page-heading"><div><p class="eyebrow">MERCADO PAGO · MERCADO LIBRE</p><h1>Integraciones</h1></div><button class="secondary-button compact" data-c26-refresh="integrations">Actualizar</button></div><div id="integrations-body"></div></section>
-    <section class="admin-view" id="view-searches"><div class="page-heading"><div><p class="eyebrow">M.I.S.H.I. Y BUSCADOR</p><h1>Lo que buscan tus clientes</h1></div><select id="search-range" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></div><div id="searches-body"></div></section>`);
+    <section class="admin-view" id="view-searches"><div class="page-heading"><div><p class="eyebrow">M.I.S.H.I. Y BUSCADOR</p><h1>Lo que buscan tus clientes</h1></div><select id="search-range" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></div><div id="searches-body"></div></section>
+    <section class="admin-view" id="view-metrics"><div class="page-heading"><div><p class="eyebrow">PLAN DE MARKETING · MEDICIÓN</p><h1>Visitas y me gusta</h1></div><div class="c26-row"><select id="metrics-range" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select><button class="secondary-button compact" data-c26-refresh="metrics">Actualizar</button></div></div><div id="metrics-body"></div></section>`);
 
   // ---------- Resumen en vivo ----------
   const demoInsights = {ventas_hoy: 1289.4, pedidos_hoy: 9, ventas_7d: 8420.5, ventas_7d_previos: 6910, ticket_promedio: 214.3, pagos_por_verificar: 3, por_despachar: 5, alertas_stock: 7, agotados: 2, clientes_nuevos_7d: 18, socios_activos: 6, puntos_emitidos: 15420, rachas_hoy: 41,
@@ -284,8 +286,53 @@
       </div><p class="c26-muted">Las búsquedas se guardan sin nombre ni IP (solo un código anónimo) y se borran solas a los 180 días.</p>`;
   }
 
+  // ---------- Visitas y me gusta (database/automatico-2026.sql) ----------
+  async function loadMetrics() {
+    const body = $('#metrics-body');
+    if (!body) return;
+    if (isDemo() || !client) { body.innerHTML = '<p class="c26-empty">Disponible con la base de datos conectada.</p>'; return; }
+    const days = Number($('#metrics-range')?.value || 30);
+    const result = await client.rpc('admin_site_metrics', {p_days: days});
+    if (result.error) {
+      body.innerHTML = missingSql(result.error) ? '<div class="notice-line warn">Ejecuta <strong>database/automatico-2026.sql</strong> en Supabase → SQL Editor para activar esta sección.</div>' : `<div class="notice-line warn">${escapeHtml(result.error.message)}</div>`;
+      return;
+    }
+    const data = result.data;
+    // Gráfico: hasta 30 días, con 0 en los días sin visitas (fechas de Lima).
+    const limaDay = date => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Lima'}).format(date);
+    const byDay = new Map((data.por_dia || []).map(row => [row.dia, row]));
+    const series = Array.from({length: Math.min(days, 30)}, (_, index) => {
+      const key = limaDay(new Date(Date.now() - (Math.min(days, 30) - 1 - index) * 864e5));
+      return {dia: key, visitas: Number(byDay.get(key)?.visitas || 0), visitantes: Number(byDay.get(key)?.visitantes || 0)};
+    });
+    const max = Math.max(1, ...series.map(day => day.visitas));
+    const bars = series.map((day, index) => { const height = Math.max(2, Math.round(day.visitas / max * 120)); return `<g><title>${escapeHtml(day.dia)}: ${number(day.visitas)} visitas · ${number(day.visitantes)} visitantes</title><rect x="${index * 34 + 4}" y="${130 - height}" width="24" height="${height}" rx="7"></rect><text x="${index * 34 + 16}" y="148">${escapeHtml(day.dia.slice(8, 10))}</text></g>`; }).join('');
+    const list = (rows, label, value, empty) => rows.length ? `<ol class="c26-top">${rows.map(row => `<li><span>${escapeHtml(label(row))}</span><b>${value(row)}</b></li>`).join('')}</ol>` : `<p class="c26-empty">${empty}</p>`;
+    const cron = data.automatizacion || {};
+    const tasks = (cron.tareas || []).map(task => task.tarea).join(', ');
+    body.innerHTML = `<div class="c26-kpis">
+        <article class="c26-kpi hero"><span>Visitantes hoy</span><strong>${number(data.hoy.visitantes)}</strong><small>${number(data.hoy.visitas)} páginas vistas</small></article>
+        <article class="c26-kpi"><span>Visitantes · ${data.dias} días</span><strong>${number(data.periodo.visitantes)}</strong><small>${number(data.periodo.visitas)} páginas vistas</small></article>
+        <article class="c26-kpi"><span>Visitantes desde el inicio</span><strong>${number(data.total.visitantes)}</strong><small>${number(data.total.visitas)} páginas vistas</small></article>
+        <article class="c26-kpi"><span>Conversión · ${data.dias} días</span><strong>${Number(data.conversion || 0).toLocaleString('es-PE')} %</strong><small>${number(data.pedidos_pagados)} pedidos pagados</small></article>
+        <article class="c26-kpi"><span>Me gusta</span><strong>👍 ${number(data.votos.likes)}</strong><small>👎 ${number(data.votos.dislikes)} no me gusta</small></article>
+      </div>
+      <article class="c26-card"><h2>Visitas por día</h2><svg class="c26-bars" viewBox="0 0 ${series.length * 34} 152" role="img" aria-label="Visitas por día">${bars}</svg></article>
+      <div class="c26-grid two">
+        <article class="c26-card"><h2>Productos que más gustan</h2>${list(data.mas_gustados || [], row => row.producto, row => `👍 ${number(row.likes)} · 👎 ${number(row.dislikes)}`, 'Aún no hay votos.')}</article>
+        <article class="c26-card"><h2>Productos con más «no me gusta»</h2>${list(data.menos_gustados || [], row => row.producto, row => `👎 ${number(row.dislikes)} · 👍 ${number(row.likes)}`, 'Ningún producto tiene «no me gusta».')}<p class="c26-muted">Idea: revisa la foto, el precio o la descripción de estos productos.</p></article>
+        <article class="c26-card"><h2>Páginas más vistas</h2>${list(data.paginas || [], row => row.pagina, row => number(row.visitas), 'Aún no hay visitas registradas.')}</article>
+        <article class="c26-card"><h2>De dónde llegan</h2>${list(data.origenes || [], row => row.origen, row => number(row.visitas), 'Por ahora llegan directo (escribiendo la dirección o desde una app).')}</article>
+      </div>
+      <article class="c26-card"><h2>Pedidos automáticos</h2>
+        <p class="c26-muted">${cron.activo && tasks ? `✅ Activo: el sistema revisa cada 15 minutos (${escapeHtml(tasks)}).` : '⚠️ pg_cron no está activo: los pedidos no avanzan solos. Actívalo en Supabase → Database → Extensions → pg_cron y vuelve a ejecutar database/automatico-2026.sql.'}</p>
+        <p class="c26-muted">Pagado con Mercado Pago → <strong>En camino</strong> a las 24 h → <strong>Entregado</strong> al cumplir los días de su zona. Cada paso le avisa al cliente. Puedes corregir cualquier pedido a mano en <strong>Pedidos</strong>.</p>
+        <button class="secondary-button compact" id="run-order-automations">▶ Avanzar pedidos ahora</button> <span class="form-message" id="order-automation-message" role="status"></span></article>
+      <p class="c26-muted">Cada navegador cuenta como un visitante (código anónimo, sin nombre ni IP). Recargar la misma página en 30 minutos no suma otra visita.</p>`;
+  }
+
   // ---------- Eventos ----------
-  const loaders = {insights: loadInsights, automation: loadAutomation, personalize: loadPersonalize, integrations: loadIntegrations, searches: loadSearches};
+  const loaders = {insights: loadInsights, automation: loadAutomation, personalize: loadPersonalize, integrations: loadIntegrations, searches: loadSearches, metrics: loadMetrics};
   document.addEventListener('click', async event => {
     const target = event.target;
     const nav = target.closest('[data-view]');
@@ -295,6 +342,14 @@
     const copy = target.closest('[data-copy]');
     if (copy) { try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = 'Copiado ✓'; } catch {} return; }
     if (target.closest('#export-restock')) { exportCsv([['Producto', 'SKU', 'Variante', 'Stock', 'Vendidos 30d', 'Venta/día', 'Días de cobertura', 'Pedir', 'Prioridad'], ...suggestionsCache.map(row => [row.product_name, row.sku, row.variant, row.stock, row.vendidos, row.por_dia, row.dias_cobertura, row.sugerido, row.prioridad])], `reposicion-msj-${new Date().toISOString().slice(0, 10)}.csv`); return; }
+    if (target.closest('#run-order-automations')) {
+      const button = target.closest('#run-order-automations');
+      button.disabled = true;
+      const {data, error} = await client.rpc('run_order_automations');
+      button.disabled = false;
+      flash($('#order-automation-message'), error ? error.message : `Listo: ${number(data?.en_camino)} pasaron a «En camino» y ${number(data?.entregados)} a «Entregado».`, !error);
+      return;
+    }
     if (target.closest('#run-automations')) {
       const button = target.closest('#run-automations');
       if (isDemo()) { flash($('#automation-message'), 'Modo demostración: en vivo se ejecutan las reglas en el servidor.'); return; }
@@ -356,5 +411,5 @@
       if (!error) setTimeout(loadIntegrations, 600);
     }
   });
-  document.addEventListener('change', event => { if (event.target.id === 'search-range') loadSearches(); });
+  document.addEventListener('change', event => { if (event.target.id === 'search-range') loadSearches(); if (event.target.id === 'metrics-range') loadMetrics(); });
 })();
