@@ -12,7 +12,7 @@ Entra a **myaccount.google.com/security** con el Gmail de la tienda. En "Cómo i
 2. Nombre de la app: `MSJ Fashion Store` → **Crear**.
 3. Google muestra una contraseña de **16 letras** en 4 grupos (`abcd efgh ijkl mnop`). Cópiala: solo se muestra una vez.
 
-Esta contraseña solo sirve para enviar correos desde programas. Tu contraseña normal de Gmail no cambia.
+Tu contraseña normal de Gmail no cambia, pero **trátala como una contraseña de verdad**: con ella un programa puede enviar **y leer** correos de tu cuenta. Nunca la pegues en un chat, en un archivo del proyecto ni en una captura. Si se filtra, bórrala en myaccount.google.com/apppasswords y crea otra.
 
 ### 3. Guardarla en Supabase
 En la terminal de VS Code, no en el chat ni en `config.js`:
