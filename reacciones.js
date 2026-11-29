@@ -34,7 +34,7 @@
     const total = totals.get(id) || empty();
     const vote = mine.get(id) || 0;
     return `<div class="reaction-bar" data-react-product="${id}" role="group" aria-label="¿Te gusta ${escape(name)}?">`
-      + REACTIONS.map(reaction => `<button type="button" class="react-btn ${reaction.css}${vote === reaction.value ? ' active' : ''}" data-react="${reaction.value}" aria-pressed="${vote === reaction.value}" title="${reaction.label}" aria-label="${reaction.label} (${total[reaction.key]})">${reaction.emoji} <span>${count(total[reaction.key])}</span></button>`).join('')
+      + REACTIONS.map(reaction => `<button type="button" class="react-btn ${reaction.css}${vote === reaction.value ? ' active' : ''}" data-react="${reaction.value}" aria-pressed="${vote === reaction.value}" title="${reaction.label}" aria-label="${reaction.label} (${total[reaction.key]})">${reaction.emoji}${total[reaction.key] > 0 ? ` <span>${count(total[reaction.key])}</span>` : ''}</button>`).join('')
       + '</div>';
   }
   function refreshBars(id) {
