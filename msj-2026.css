@@ -1061,3 +1061,12 @@ html body .profile-form h3{margin:0;font-size:16px}
 html body .profile-form .dialog-note{margin:0}
 html body .profile-form .form-field{margin:0}
 html body .profile-form button{justify-self:start}
+
+/* Revisión con las guías de diseño de Apple (accessibility.md / typography.md): texto legible de 11 px como mínimo
+   y controles de 28 px como mínimo. Solo cambia tamaños: el Liquid Glass, los colores y las formas siguen igual.
+   El logotipo («FASHION STORE» espaciado) queda como está: es parte de la marca. */
+html body :is(.product-brand,.product-category,.product-tag,.stock-flag,.save-chip,.promo-status,.footer-credits,.announcement,.announcement strong,.promo-clock,.eyebrow){font-size:11px!important}
+html body .product-card .product-tag{padding-top:4px;padding-bottom:4px}
+html body .site-footer a,html body .site-footer .footer-account{display:inline-flex;align-items:center;min-height:28px}
+html body .filter-option{min-height:28px;display:flex;align-items:center;gap:8px}
+html body .filter-option input[type="checkbox"]{width:18px;height:18px;flex:none}
