@@ -1040,7 +1040,7 @@ html body .msj-al-dia{margin:24px clamp(8px,1.4vw,18px);padding:clamp(22px,3vw,3
 @media (max-width:860px){.msj-al-dia .mad-grid{grid-template-columns:1fr}}
 @media print{.msj-al-dia{display:none!important}}
 
-/* Me gusta / no me gusta (reacciones.js) */
+/* Me gusta / Me encanta / No es de mi agrado (reacciones.js) */
 html body .reaction-bar{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 html body .react-btn{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-family:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
 html body .react-btn:hover{border-color:var(--ink)}
@@ -1048,8 +1048,10 @@ html body .react-btn:active{transform:scale(.95)}
 html body .react-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 html body .react-btn.like.active{background:#e7f6ec;border-color:#1f8a4c;color:#14532d}
 html body .react-btn.dislike.active{background:#fdecec;border-color:#c0392b;color:#7f1d1d}
+html body .react-btn.love.active{background:#fdeef6;border-color:#c2417f;color:#831843}
 html.msj-dark body .react-btn.like.active{background:#12351f;color:#a7f3c4}
 html.msj-dark body .react-btn.dislike.active{background:#3a1414;color:#fecaca}
+html.msj-dark body .react-btn.love.active{background:#3d1430;color:#fbcfe8}
 .product-detail .reaction-bar{margin:4px 0 12px}
 
 /* Mi cuenta → Perfil y seguridad: nombre y contraseña */

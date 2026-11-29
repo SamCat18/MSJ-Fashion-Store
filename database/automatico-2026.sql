@@ -66,23 +66,26 @@ $$;
 revoke all on function public.msj_cron_status() from public,anon;
 grant execute on function public.msj_cron_status() to authenticated;
 
--- ---------- 3) Me gusta / no me gusta ----------
+-- ---------- 3) Me gusta / me encanta / no es de mi agrado ----------
+-- value: 1 = me gusta, 2 = me encanta, -1 = no es de mi agrado. Un voto por producto y dispositivo (se puede cambiar).
 create table if not exists public.product_reactions (
   product_id uuid not null references public.products(id) on delete cascade,
   visitor_id uuid not null,
-  value smallint not null check (value in (-1,1)),
+  value smallint not null check (value in (-1,1,2)),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   primary key (product_id,visitor_id)
 );
+alter table public.product_reactions drop constraint if exists product_reactions_value_check;
+alter table public.product_reactions add constraint product_reactions_value_check check (value in (-1,1,2));
 create index if not exists product_reactions_visitor_idx on public.product_reactions(visitor_id,updated_at desc);
 alter table public.product_reactions enable row level security;
 revoke all on public.product_reactions from public,anon,authenticated;
 
--- p_value: 1 = me gusta, -1 = no me gusta, 0 = quitar el voto. Devuelve los totales del producto.
+-- p_value: 1 = me gusta, 2 = me encanta, -1 = no es de mi agrado, 0 = quitar el voto. Devuelve los totales del producto.
 create or replace function public.react_product(p_product uuid,p_visitor uuid,p_value integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
-  if p_product is null or p_visitor is null or p_value is null or p_value not in (-1,0,1) then raise exception 'Voto no válido.'; end if;
+  if p_product is null or p_visitor is null or p_value is null or p_value not in (-1,0,1,2) then raise exception 'Voto no válido.'; end if;
   if not exists (select 1 from public.products where id = p_product and is_active) then raise exception 'Producto no encontrado.'; end if;
   if (select count(*) from public.product_reactions where visitor_id = p_visitor and updated_at > now() - interval '1 hour') >= 120 then
     raise exception 'Demasiados votos seguidos. Inténtalo en un rato.';
@@ -93,7 +96,7 @@ begin
     insert into public.product_reactions (product_id,visitor_id,value) values (p_product,p_visitor,p_value)
     on conflict (product_id,visitor_id) do update set value = excluded.value,updated_at = now();
   end if;
-  return (select jsonb_build_object('likes',count(*) filter (where value = 1),'dislikes',count(*) filter (where value = -1))
+  return (select jsonb_build_object('likes',count(*) filter (where value = 1),'loves',count(*) filter (where value = 2),'dislikes',count(*) filter (where value = -1))
           from public.product_reactions where product_id = p_product);
 end;
 $$;
@@ -104,8 +107,8 @@ grant execute on function public.react_product(uuid,uuid,integer) to anon,authen
 create or replace function public.product_reactions_summary(p_visitor uuid default null)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'totales',coalesce((select jsonb_object_agg(product_id,jsonb_build_object('likes',likes,'dislikes',dislikes))
-      from (select product_id,count(*) filter (where value = 1) as likes,count(*) filter (where value = -1) as dislikes
+    'totales',coalesce((select jsonb_object_agg(product_id,jsonb_build_object('likes',likes,'loves',loves,'dislikes',dislikes))
+      from (select product_id,count(*) filter (where value = 1) as likes,count(*) filter (where value = 2) as loves,count(*) filter (where value = -1) as dislikes
             from public.product_reactions group by product_id) t),'{}'::jsonb),
     'mios',coalesce((select jsonb_object_agg(product_id,value) from public.product_reactions where p_visitor is not null and visitor_id = p_visitor),'{}'::jsonb));
 $$;
@@ -163,15 +166,15 @@ begin
       from (select page,count(*) as visitas from public.site_visits where created_at >= v_from group by page order by count(*) desc limit 8) p),'[]'::jsonb),
     'origenes',coalesce((select jsonb_agg(jsonb_build_object('origen',referrer,'visitas',visitas) order by visitas desc)
       from (select referrer,count(*) as visitas from public.site_visits where created_at >= v_from and referrer <> '' group by referrer order by count(*) desc limit 6) r),'[]'::jsonb),
-    'votos',(select jsonb_build_object('likes',count(*) filter (where value = 1),'dislikes',count(*) filter (where value = -1)) from public.product_reactions),
-    'mas_gustados',coalesce((select jsonb_agg(row_to_json(t) order by t.likes desc,t.dislikes)
-      from (select p.name as producto,count(*) filter (where r.value = 1) as likes,count(*) filter (where r.value = -1) as dislikes
+    'votos',(select jsonb_build_object('likes',count(*) filter (where value = 1),'loves',count(*) filter (where value = 2),'dislikes',count(*) filter (where value = -1)) from public.product_reactions),
+    'mas_gustados',coalesce((select jsonb_agg(row_to_json(t) order by t.likes + t.loves desc,t.loves desc,t.dislikes)
+      from (select p.name as producto,count(*) filter (where r.value = 1) as likes,count(*) filter (where r.value = 2) as loves,count(*) filter (where r.value = -1) as dislikes
             from public.product_reactions r join public.products p on p.id = r.product_id group by p.name
-            having count(*) filter (where r.value = 1) > 0 order by 2 desc,3 limit 8) t),'[]'::jsonb),
+            having count(*) filter (where r.value > 0) > 0 order by count(*) filter (where r.value > 0) desc,3 desc limit 8) t),'[]'::jsonb),
     'menos_gustados',coalesce((select jsonb_agg(row_to_json(t) order by t.dislikes desc)
-      from (select p.name as producto,count(*) filter (where r.value = 1) as likes,count(*) filter (where r.value = -1) as dislikes
+      from (select p.name as producto,count(*) filter (where r.value = 1) as likes,count(*) filter (where r.value = 2) as loves,count(*) filter (where r.value = -1) as dislikes
             from public.product_reactions r join public.products p on p.id = r.product_id group by p.name
-            having count(*) filter (where r.value = -1) > 0 order by 3 desc limit 5) t),'[]'::jsonb),
+            having count(*) filter (where r.value = -1) > 0 order by 4 desc limit 5) t),'[]'::jsonb),
     'automatizacion',public.msj_cron_status()
   );
 end;

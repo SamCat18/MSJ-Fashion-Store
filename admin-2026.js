@@ -315,12 +315,12 @@
         <article class="c26-kpi"><span>Visitantes · ${data.dias} días</span><strong>${number(data.periodo.visitantes)}</strong><small>${number(data.periodo.visitas)} páginas vistas</small></article>
         <article class="c26-kpi"><span>Visitantes desde el inicio</span><strong>${number(data.total.visitantes)}</strong><small>${number(data.total.visitas)} páginas vistas</small></article>
         <article class="c26-kpi"><span>Conversión · ${data.dias} días</span><strong>${Number(data.conversion || 0).toLocaleString('es-PE')} %</strong><small>${number(data.pedidos_pagados)} pedidos pagados</small></article>
-        <article class="c26-kpi"><span>Me gusta</span><strong>👍 ${number(data.votos.likes)}</strong><small>👎 ${number(data.votos.dislikes)} no me gusta</small></article>
+        <article class="c26-kpi"><span>Reacciones</span><strong>👍 ${number(data.votos.likes)} · 😍 ${number(data.votos.loves)}</strong><small>👎 ${number(data.votos.dislikes)} no es de su agrado</small></article>
       </div>
       <article class="c26-card"><h2>Visitas por día</h2><svg class="c26-bars" viewBox="0 0 ${series.length * 34} 152" role="img" aria-label="Visitas por día">${bars}</svg></article>
       <div class="c26-grid two">
-        <article class="c26-card"><h2>Productos que más gustan</h2>${list(data.mas_gustados || [], row => row.producto, row => `👍 ${number(row.likes)} · 👎 ${number(row.dislikes)}`, 'Aún no hay votos.')}</article>
-        <article class="c26-card"><h2>Productos con más «no me gusta»</h2>${list(data.menos_gustados || [], row => row.producto, row => `👎 ${number(row.dislikes)} · 👍 ${number(row.likes)}`, 'Ningún producto tiene «no me gusta».')}<p class="c26-muted">Idea: revisa la foto, el precio o la descripción de estos productos.</p></article>
+        <article class="c26-card"><h2>Productos que más gustan</h2>${list(data.mas_gustados || [], row => row.producto, row => `👍 ${number(row.likes)} · 😍 ${number(row.loves)} · 👎 ${number(row.dislikes)}`, 'Aún no hay votos.')}</article>
+        <article class="c26-card"><h2>Productos que no son del agrado</h2>${list(data.menos_gustados || [], row => row.producto, row => `👎 ${number(row.dislikes)} · 👍 ${number(row.likes)} · 😍 ${number(row.loves)}`, 'Ningún producto tiene votos de «no es de mi agrado».')}<p class="c26-muted">Idea: revisa la foto, el precio o la descripción de estos productos.</p></article>
         <article class="c26-card"><h2>Páginas más vistas</h2>${list(data.paginas || [], row => row.pagina, row => number(row.visitas), 'Aún no hay visitas registradas.')}</article>
         <article class="c26-card"><h2>De dónde llegan</h2>${list(data.origenes || [], row => row.origen, row => number(row.visitas), 'Por ahora llegan directo (escribiendo la dirección o desde una app).')}</article>
       </div>

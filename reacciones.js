@@ -1,12 +1,12 @@
-// «Me gusta / no me gusta» en cada producto y registro de visitas (database/automatico-2026.sql).
+// «Me gusta / Me encanta / No es de mi agrado» en cada producto y registro de visitas (database/automatico-2026.sql).
 // Cada navegador tiene un código anónimo (msj-visitor) para votar una vez por producto y para contar visitantes únicos.
 // No se guarda nombre, correo ni IP. Si las funciones SQL aún no existen, la tienda funciona igual sin los botones.
 (() => {
   'use strict';
   const app = () => window.MSJApp || {};
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const totals = new Map(); // product_id → {likes, dislikes}
-  const mine = new Map();   // product_id → 1 | -1
+  const totals = new Map(); // product_id → {likes, loves, dislikes}
+  const mine = new Map();   // product_id → 1 | 2 | -1
   let ready = false;
 
   const visitor = (() => {
@@ -21,12 +21,21 @@
   const count = value => Number(value || 0).toLocaleString('es-PE');
   const escape = value => (app().escapeHtml || (text => String(text ?? '')))(value);
 
+  // Tres reacciones: el valor que se guarda, el campo del total, el emoji y el texto.
+  const REACTIONS = [
+    {value: 1, key: 'likes', css: 'like', emoji: '👍', label: 'Me gusta'},
+    {value: 2, key: 'loves', css: 'love', emoji: '😍', label: 'Me encanta'},
+    {value: -1, key: 'dislikes', css: 'dislike', emoji: '👎', label: 'No es de mi agrado'}
+  ];
+  const empty = () => ({likes: 0, loves: 0, dislikes: 0});
+  const keyOf = value => REACTIONS.find(reaction => reaction.value === value)?.key;
+
   function barMarkup(id, name) {
-    const total = totals.get(id) || {likes: 0, dislikes: 0};
+    const total = totals.get(id) || empty();
     const vote = mine.get(id) || 0;
     return `<div class="reaction-bar" data-react-product="${id}" role="group" aria-label="¿Te gusta ${escape(name)}?">`
-      + `<button type="button" class="react-btn like${vote === 1 ? ' active' : ''}" data-react="1" aria-pressed="${vote === 1}" aria-label="Me gusta (${total.likes})">👍 <span>${count(total.likes)}</span></button>`
-      + `<button type="button" class="react-btn dislike${vote === -1 ? ' active' : ''}" data-react="-1" aria-pressed="${vote === -1}" aria-label="No me gusta (${total.dislikes})">👎 <span>${count(total.dislikes)}</span></button></div>`;
+      + REACTIONS.map(reaction => `<button type="button" class="react-btn ${reaction.css}${vote === reaction.value ? ' active' : ''}" data-react="${reaction.value}" aria-pressed="${vote === reaction.value}" title="${reaction.label}" aria-label="${reaction.label} (${total[reaction.key]})">${reaction.emoji} <span>${count(total[reaction.key])}</span></button>`).join('')
+      + '</div>';
   }
   function refreshBars(id) {
     document.querySelectorAll(`.reaction-bar[data-react-product="${id}"]`).forEach(bar => { bar.outerHTML = barMarkup(id, bar.getAttribute('aria-label').replace(/^¿Te gusta |\?$/g, '')); });
@@ -56,11 +65,11 @@
     const value = Number(button.dataset.react);
     const previous = mine.get(id) || 0;
     const next = previous === value ? 0 : value;
-    const before = {...(totals.get(id) || {likes: 0, dislikes: 0})};
+    const before = {...(totals.get(id) || empty())};
     // Se ve al instante; si el servidor falla, se deshace.
     const optimistic = {...before};
-    if (previous === 1) optimistic.likes--; if (previous === -1) optimistic.dislikes--;
-    if (next === 1) optimistic.likes++; if (next === -1) optimistic.dislikes++;
+    if (keyOf(previous)) optimistic[keyOf(previous)]--;
+    if (keyOf(next)) optimistic[keyOf(next)]++;
     totals.set(id, optimistic); next ? mine.set(id, next) : mine.delete(id); refreshBars(id);
     const {data, error} = await client.rpc('react_product', {p_product: id, p_visitor: visitor, p_value: next});
     if (error) {
@@ -68,7 +77,7 @@
       app().showToast?.(/Demasiados/.test(error.message) ? error.message : 'No se pudo guardar tu voto. Inténtalo otra vez.');
       return;
     }
-    totals.set(id, {likes: Number(data?.likes || 0), dislikes: Number(data?.dislikes || 0)}); refreshBars(id);
+    totals.set(id, {likes: Number(data?.likes || 0), loves: Number(data?.loves || 0), dislikes: Number(data?.dislikes || 0)}); refreshBars(id);
   }
 
   // Captura antes que la tarjeta: votar no abre la ficha del producto.
@@ -92,7 +101,7 @@
 
     const {data, error} = await client.rpc('product_reactions_summary', {p_visitor: visitor});
     if (error || !data) return; // SQL pendiente: sin botones.
-    Object.entries(data.totales || {}).forEach(([id, row]) => totals.set(id, {likes: Number(row.likes || 0), dislikes: Number(row.dislikes || 0)}));
+    Object.entries(data.totales || {}).forEach(([id, row]) => totals.set(id, {likes: Number(row.likes || 0), loves: Number(row.loves || 0), dislikes: Number(row.dislikes || 0)}));
     Object.entries(data.mios || {}).forEach(([id, value]) => mine.set(id, Number(value)));
     ready = true;
     decorate();
