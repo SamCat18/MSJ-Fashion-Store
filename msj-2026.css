@@ -1051,3 +1051,11 @@ html body .react-btn.dislike.active{background:#fdecec;border-color:#c0392b;colo
 html.msj-dark body .react-btn.like.active{background:#12351f;color:#a7f3c4}
 html.msj-dark body .react-btn.dislike.active{background:#3a1414;color:#fecaca}
 .product-detail .reaction-bar{margin:4px 0 12px}
+
+/* Mi cuenta → Perfil y seguridad: nombre y contraseña */
+html body .account-profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:20px}
+html body .profile-form{display:grid;gap:10px;align-content:start;padding:18px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper)}
+html body .profile-form h3{margin:0;font-size:16px}
+html body .profile-form .dialog-note{margin:0}
+html body .profile-form .form-field{margin:0}
+html body .profile-form button{justify-self:start}

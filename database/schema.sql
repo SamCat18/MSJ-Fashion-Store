@@ -786,7 +786,7 @@ create table if not exists public.auditoria_seguridad (
 alter table public.auditoria_seguridad drop constraint if exists auditoria_seguridad_evento_check;
 alter table public.auditoria_seguridad add constraint auditoria_seguridad_evento_check check (evento in (
   'login_fallido','login_exitoso','login_passkey','login_passkey_fallido','auditoria_ejecutada','correccion_aplicada','cuenta_bloqueada','cuenta_habilitada',
-  'passkey_registrada','passkey_eliminada','2fa_activado','2fa_desactivado','vip_solicitado','vip_activado','vip_rechazado','vip_revocado','cupon_vip_emitido'));
+  'passkey_registrada','passkey_eliminada','2fa_activado','2fa_desactivado','vip_solicitado','vip_activado','vip_rechazado','vip_revocado','cupon_vip_emitido','contrasena_cambiada'));
 create index if not exists auditoria_seguridad_fecha_idx on public.auditoria_seguridad(created_at desc);
 create index if not exists auditoria_seguridad_email_idx on public.auditoria_seguridad(email,created_at desc) where evento = 'login_fallido';
 alter table public.auditoria_seguridad enable row level security;
@@ -898,7 +898,7 @@ create or replace function public.registrar_evento_cuenta(p_evento text,p_dispos
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then return; end if;
-  if p_evento not in ('2fa_activado','2fa_desactivado','passkey_eliminada') then raise exception 'Evento no permitido.'; end if;
+  if p_evento not in ('2fa_activado','2fa_desactivado','passkey_eliminada','contrasena_cambiada') then raise exception 'Evento no permitido.'; end if;
   insert into public.auditoria_seguridad (evento,severidad,user_id,email,ip,dispositivo)
   select p_evento,case when p_evento = '2fa_desactivado' then 'media' else 'info' end,p.id,p.email,public.request_ip(),left(regexp_replace(coalesce(p_dispositivo,''),'[<>"''`]','','g'),120)
   from public.profiles p where p.id = auth.uid();
