@@ -20,7 +20,7 @@ window.MSJSeason = (() => {
   }
   const pad = value => String(value).padStart(2, '0');
 
-  // ---------- Nieve ligera: canvas fijo, solo arriba de la página, se detiene al bajar o con la pestaña oculta ----------
+  // ---------- Nieve ligera en toda la página: canvas fijo sobre la pantalla; se pausa con la pestaña oculta ----------
   function startSnow() {
     if (snow || reduceMotion || !festiveAllowed()) return;
     const canvas = document.createElement('canvas');
@@ -68,7 +68,7 @@ window.MSJSeason = (() => {
       frame = requestAnimationFrame(draw);
     }
     function sync() {
-      const visible = !document.hidden && scrollY < innerHeight * 1.3 && festiveAllowed();
+      const visible = !document.hidden && festiveAllowed();
       canvas.style.opacity = visible ? '1' : '0';
       if (visible && !running) { running = true; draw(); }
       if (!visible && running) { running = false; cancelAnimationFrame(frame); }
@@ -78,6 +78,26 @@ window.MSJSeason = (() => {
     addEventListener('scroll', sync, {passive: true});
     document.addEventListener('visibilitychange', sync);
     snow = {canvas, stop() { running = false; cancelAnimationFrame(frame); canvas.remove(); snow = null; }};
+  }
+
+  // ---------- Trineo de Santa: cruza el cielo de vez en cuando (cada 50-90 s), sin tapar nada ni recibir clics ----------
+  let sleighTimer = 0;
+  function sleigh() {
+    if (reduceMotion || !festiveAllowed()) return;
+    const next = first => { clearTimeout(sleighTimer); sleighTimer = setTimeout(fly, first ? 9000 : 50000 + Math.random() * 40000); };
+    function fly() {
+      if (!document.documentElement.classList.contains('season-christmas') || !festiveAllowed()) return;
+      if (document.hidden || document.querySelector('.season-sleigh')) { next(); return; }
+      const node = document.createElement('div');
+      node.className = 'season-sleigh';
+      node.setAttribute('aria-hidden', 'true');
+      node.style.top = `${10 + Math.random() * 22}vh`;
+      node.innerHTML = '<span class="sleigh-team">🦌🦌🛷</span><span class="sleigh-trail">✨ ✦ ✨</span>';
+      node.addEventListener('animationend', () => node.remove(), {once: true});
+      document.body.append(node);
+      next();
+    }
+    next(true);
   }
 
   // ---------- Portada navideña + guía de regalos ----------
@@ -239,7 +259,7 @@ window.MSJSeason = (() => {
     applyEventSkin(christmas);
     if (christmas) {
       if (season.lights !== false) lights();
-      if (season.snow !== false) startSnow();
+      if (season.snow !== false) { startSnow(); sleigh(); }
       if (page === 'home' || page === 'season') { seasonHero(season); giftGuide(); }
       const chips = document.getElementById('mishi-chips');
       if (chips && !chips.querySelector('[data-season-chip]')) chips.insertAdjacentHTML('afterbegin', '<button type="button" data-season-chip data-mishi-chip="Ideas de regalo de Navidad por menos de S/ 150">🎄 Regalos de Navidad</button>');
@@ -266,7 +286,7 @@ window.MSJSeason = (() => {
   document.addEventListener('msj:vip', () => { if (document.getElementById('gift-guide')) giftGuide(); });
   document.addEventListener('msj:studio', event => {
     const on = event.detail?.festive !== false;
-    if (!on) { snow?.stop(); document.querySelector('.season-lights')?.remove(); document.documentElement.classList.remove('season-christmas'); }
+    if (!on) { snow?.stop(); clearTimeout(sleighTimer); document.querySelector('.season-sleigh')?.remove(); document.querySelector('.season-lights')?.remove(); document.documentElement.classList.remove('season-christmas'); }
     applyEventSkin(christmasActive);
   });
   document.addEventListener('msj:promo', () => applyEventSkin(christmasActive));

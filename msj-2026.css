@@ -1070,3 +1070,74 @@ html body .product-card .product-tag{padding-top:4px;padding-bottom:4px}
 html body .site-footer a,html body .site-footer .footer-account{display:inline-flex;align-items:center;min-height:28px}
 html body .filter-option{min-height:28px;display:flex;align-items:center;gap:8px}
 html body .filter-option input[type="checkbox"]{width:18px;height:18px;flex:none}
+
+/* ================= Navidad 2026: más decoración (seasonal.js) ================= */
+/* Nieve acumulada sobre las fotos de los productos */
+html.season-christmas:not(.studio-festive-off) .product-card .product-photo::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 9px 0,#fff 8px,transparent 8.5px) 0 0/18px 12px repeat-x,linear-gradient(#fff,#fff) 0 0/100% 3px no-repeat;opacity:.92;filter:drop-shadow(0 1px 1px rgba(120,150,190,.35))}
+/* Copitos en los títulos pequeños de cada sección */
+html.season-christmas:not(.studio-festive-off) :is(.section-heading,.rail-heading,.advent-head) .eyebrow::before{content:"❄ ";color:#8fb4d9}
+/* Bastón de caramelo bajo el enlace del menú al pasar o en la sección actual */
+html.season-christmas:not(.studio-festive-off) .nav-link:is(:hover,.active,[aria-current="page"]){background-image:repeating-linear-gradient(-45deg,#c8102e 0 5px,#fff 5px 10px);background-size:100% 3px;background-position:bottom;background-repeat:no-repeat}
+/* Gorrito de Santa para M.I.S.H.I. */
+html.season-christmas:not(.studio-festive-off) .mishi-spark{position:relative;overflow:visible}
+html.season-christmas:not(.studio-festive-off) .mishi-spark::after{content:"";position:absolute;width:30px;height:26px;top:-15px;left:-7px;transform:rotate(-20deg);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M8 44C14 20 30 6 46 8c8 1 12 8 10 18-4-4-10-4-14 0-2 6-4 12-6 18z' fill='%23c8102e'/%3E%3Crect x='4' y='40' width='40' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='56' cy='28' r='7' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat}
+/* Trineo que cruza el cielo */
+.season-sleigh{position:fixed;left:100vw;z-index:4;pointer-events:none;display:flex;align-items:center;gap:8px;font-size:30px;line-height:1;white-space:nowrap;filter:drop-shadow(0 3px 6px rgba(0,0,0,.2));animation:msj-sleigh 15s linear forwards}
+.season-sleigh .sleigh-trail{font-size:14px;color:#d8b25f;opacity:.85}
+@keyframes msj-sleigh{0%{transform:translate(0,0)}25%{transform:translate(-30vw,-2.5vh)}50%{transform:translate(-62vw,1.5vh)}75%{transform:translate(-92vw,-2vh)}100%{transform:translate(calc(-100vw - 320px),0)}}
+@media (prefers-reduced-motion:reduce){.season-sleigh{display:none}}
+html.studio-festive-off .season-sleigh{display:none}
+
+/* ================= Calendario de Adviento (adviento.js) ================= */
+html body .advent{margin:40px clamp(16px,4vw,48px);padding:clamp(20px,3.4vw,40px);border-radius:var(--r-xl,28px);color:#f7efdc;position:relative;overflow:hidden;
+  background:radial-gradient(circle at 12% 18%,rgba(255,255,255,.08) 0 2px,transparent 3px) 0 0/46px 46px,radial-gradient(circle at 70% 60%,rgba(255,255,255,.06) 0 1.5px,transparent 2.5px) 0 0/34px 34px,linear-gradient(160deg,#173d2e,#0c241b 70%)}
+html body .advent::after{content:"";position:absolute;inset:auto 0 0 0;height:16px;background:radial-gradient(circle at 10px 16px,#fff 10px,transparent 10.5px) 0 0/20px 16px repeat-x;opacity:.9;pointer-events:none}
+html body .advent-head{max-width:720px;margin-bottom:22px}
+html body .advent .advent-head .eyebrow{color:#e9c97a!important}
+html body .advent-head h2{margin:6px 0 10px;font:400 clamp(28px,4vw,44px)/1.05 var(--font-display,serif);color:#fff}
+html body .advent-status{margin:0 0 6px;font-size:15px;line-height:1.5;color:#f7efdc}
+html body .advent-status strong{color:#ffd98a}
+html body .advent-vip{margin:0;font-size:13px;color:#e9c97a}
+html body .advent-vip a{color:#ffe3a3}
+html body .advent-login{margin-top:14px;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#e9c97a;color:#1a1408;font-weight:700;font-size:14px;cursor:pointer}
+html body .advent-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+@media (min-width:1100px){html body .advent-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (max-width:760px){html body .advent-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}}
+html body .advent-door{position:relative;aspect-ratio:1;border:0;border-radius:16px;display:grid;place-items:center;padding:8px;text-align:center;color:#fff;font:inherit;overflow:hidden;isolation:isolate;
+  background:linear-gradient(90deg,transparent 44%,rgba(255,226,150,.9) 44% 56%,transparent 56%),linear-gradient(transparent 44%,rgba(255,226,150,.9) 44% 56%,transparent 56%),#b3132b;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.25)}
+html body .advent-door:nth-child(3n+2){background-color:#1f6b46}
+html body .advent-door:nth-child(4n+3){background-color:#7a1c3a}
+html body .advent-door:nth-child(5n){background-color:#2c5a8a}
+html body .advent-num{position:absolute;top:7px;left:10px;font-size:clamp(14px,2vw,20px);font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.4);z-index:1}
+html body .advent-door.locked .advent-lock{font-size:18px;opacity:.85}
+html body .advent-door.locked{filter:saturate(.85)}
+html body .advent-door.today{cursor:pointer;animation:msj-advent-glow 1.8s ease-in-out infinite;transition:transform .15s}
+html body .advent-door.today:hover{transform:translateY(-3px) rotate(-1deg)}
+html body .advent-door.today:focus-visible,html body .advent-door.open:focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
+html body .advent-bow{font-size:clamp(22px,3vw,30px)}
+html body .advent-cta{position:absolute;bottom:8px;left:6px;right:6px;font-size:12px;font-weight:800;background:#ffd98a;color:#3b2706;border-radius:999px;padding:4px 0}
+@keyframes msj-advent-glow{0%,100%{box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 0 0 0 rgba(255,217,138,0),0 6px 14px rgba(0,0,0,.25)}50%{box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 0 0 6px rgba(255,217,138,.45),0 6px 14px rgba(0,0,0,.25)}}
+html body .advent-door:is(.open,.past){background:#fbf6ea;color:#2b2416;box-shadow:inset 0 0 0 2px #e9c97a,0 6px 14px rgba(0,0,0,.2)}
+html body .advent-door.open{cursor:pointer}
+html body .advent-door:is(.open,.past) .advent-num{color:#8a6a2e;text-shadow:none}
+html body .advent-emoji{font-size:clamp(24px,3.4vw,34px);margin-top:6px}
+html body .advent-prize{position:absolute;bottom:7px;left:4px;right:4px;font-size:11px;font-weight:700;line-height:1.2}
+html body .advent-door.past{opacity:.55}
+html body .advent-door.used .advent-prize{color:#1f6b46}
+html body .advent-door.opening{animation:msj-advent-open .6s ease-in-out}
+@keyframes msj-advent-open{0%{transform:perspective(500px) rotateY(0)}50%{transform:perspective(500px) rotateY(-70deg) scale(1.05)}100%{transform:perspective(500px) rotateY(0)}}
+html body .advent-note{margin:18px 0 0;font-size:12px;color:#d9ccb0}
+html body .advent-reveal{text-align:center;display:grid;gap:8px;justify-items:center}
+html body .advent-reveal-emoji{font-size:52px;line-height:1}
+html body .advent-reveal-value{margin:0;font-size:26px;font-weight:800;color:#b3132b}
+html body .advent-reveal-vip{margin:0;font-size:13px;font-weight:700;color:#8a6a2e}
+html body .advent-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+html body .advent-code code{font-size:18px;font-weight:800;letter-spacing:.08em;padding:8px 14px;border:2px dashed #b3132b;border-radius:12px;background:#fff7f7;color:#7a1020}
+html.msj-dark body .advent-reveal-value{color:#ff7a8f}
+html.msj-dark body .advent-code code{background:#2a1418;color:#ffc2cc;border-color:#ff7a8f}
+.advent-burst{position:fixed;left:50%;top:45%;z-index:10000;pointer-events:none}
+.advent-burst i{position:absolute;font-style:normal;font-size:18px;color:#cfe3f7;animation:msj-burst 1.2s var(--d,0s) ease-out forwards}
+@keyframes msj-burst{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.1);opacity:0}}
+@media (prefers-reduced-motion:reduce){html body .advent-door.today,html body .advent-door.opening{animation:none}}
