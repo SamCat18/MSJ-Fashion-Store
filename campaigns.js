@@ -40,8 +40,8 @@ window.MSJCampaigns = (() => {
   function storedTheme(){try{return localStorage.getItem(themeKey)}catch{return null}}
   // Tres temas: claro (colores MSJ), oscuro (negro cálido con dorado, descansa la vista) y blanco y negro.
   const themes={color:['☀','Claro'],dark:['☾','Oscuro'],bw:['◐','B/N']};const order=['color','dark','bw'];
-  // Lo que el cliente elige manda siempre; sin elección, la campaña activa puede proponer B/N (Black & White Friday).
-  function currentTheme(){const choice=storedTheme();return themes[choice]?choice:active?.theme==='bw'?'bw':'color'}
+  // Lo que el cliente elige manda siempre; sin elección, la tienda se ve en Claro (también durante las campañas).
+  function currentTheme(){const choice=storedTheme();return themes[choice]?choice:'color'}
   function applyTheme(){const mode=currentTheme();document.documentElement.classList.toggle('msj-bw',mode==='bw');document.documentElement.classList.toggle('msj-dark',mode==='dark');const button=document.getElementById('theme-toggle');if(button){button.innerHTML=`<span aria-hidden="true">${themes[mode][0]}</span><span class="theme-label">${themes[mode][1]}</span>`;button.setAttribute('aria-label',`Tema: ${themes[mode][1]}. Elegir tema`);button.title='Elegir tema'}document.querySelectorAll('[data-theme-option]').forEach(option=>option.setAttribute('aria-checked',String(option.dataset.themeOption===mode)))}
   // El cambio se anima solo cuando el cliente elige; al cargar cada página el tema se aplica sin destello.
   function setTheme(mode){try{localStorage.setItem(themeKey,mode)}catch{}const root=document.documentElement;root.classList.add('theme-switching');applyTheme();setTimeout(()=>root.classList.remove('theme-switching'),450)}

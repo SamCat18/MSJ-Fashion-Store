@@ -38,10 +38,22 @@ window.MSJUI = (() => {
     return .2126 * r + .7152 * g + .0722 * b > .3 ? '#121211' : '#ffffff';
   }
   // Aplica el diseño al <html> (o a un contenedor, para la vista previa del Studio).
-  function apply(theme, target = root, {vip = true} = {}) {
+  // syncTheme: solo cuando el cliente aplica un diseño desde el Studio. Al cargar la página manda el tema que eligió en
+  // el selector (Claro / Oscuro / B/N), así que Obsidiana nunca vuelve a poner la tienda oscura por su cuenta.
+  function apply(theme, target = root, {vip = true, syncTheme = false, leavingObsidiana = false} = {}) {
     const value = clean(theme);
     // Un cliente sin membresía no conserva opciones premium fuera de la vista previa.
     if (!vip && target === root) Object.entries(premium).forEach(([key, values]) => { if (values.includes(value[key])) value[key] = defaults[key]; });
+    if (target === root) {
+      let current = null; try { current = localStorage.getItem('msj-theme'); } catch {}
+      if (syncTheme) {
+        // Obsidiana usa el modo oscuro de la tienda (el mismo del selector de tema); al dejarla, vuelve a Claro.
+        if (value.surface === 'obsidiana' && current !== 'dark') document.querySelector('[data-theme-option="dark"]')?.click();
+        else if (leavingObsidiana && current === 'dark') document.querySelector('[data-theme-option="color"]')?.click();
+      } else if (value.surface === 'obsidiana' && current !== 'dark') {
+        value.surface = defaults.surface; // Obsidiana solo se ve junto con el modo oscuro.
+      }
+    }
     // Solo se quitan las clases de diseño (no «studio-preview» ni otras del contenedor).
     [...target.classList].filter(name => /^studio-(surface|radius|density|font|cards|motion|glass|header)-/.test(name)).forEach(name => target.classList.remove(name));
     ['surface', 'radius', 'density', 'font', 'cards', 'motion', 'glass', 'header'].forEach(key => { if (value[key] !== defaults[key]) target.classList.add(`studio-${key}-${value[key]}`); });
@@ -51,17 +63,19 @@ window.MSJUI = (() => {
     // Champán es el color principal: la tienda se ve como siempre. Con otro color, msj-2026.css lo lleva a botones,
     // selecciones y detalles de todas las páginas (html.studio-accent-custom).
     target.classList.toggle('studio-accent-custom', value.accent !== defaults.accent);
-    if (target === root) {
-      // Obsidiana usa el modo oscuro de la tienda (el mismo del selector de tema).
-      const wantsDark = value.surface === 'obsidiana';
-      let current = null; try { current = localStorage.getItem('msj-theme'); } catch {}
-      if (wantsDark && current !== 'dark') document.querySelector('[data-theme-option="dark"]')?.click();
-      if (!wantsDark && current === 'dark' && read().surface === 'obsidiana') document.querySelector('[data-theme-option="color"]')?.click();
-      document.dispatchEvent(new CustomEvent('msj:studio', {detail: value}));
-    }
+    if (target === root) document.dispatchEvent(new CustomEvent('msj:studio', {detail: value}));
     return value;
   }
   apply(read(), root, {vip: true});
+  // Si el cliente elige Claro o B/N en el selector, deja de usar Obsidiana (que es un diseño oscuro).
+  document.addEventListener('click', event => {
+    const option = event.target.closest?.('[data-theme-option]');
+    if (!option || option.dataset.themeOption === 'dark') return;
+    const saved = read();
+    if (saved.surface !== 'obsidiana') return;
+    saveLocal({...saved, surface: defaults.surface});
+    apply(read(), root);
+  });
 
   // ---------- Refracción (Chromium, equipos con potencia y sin ahorro de datos) ----------
   const chromium = Boolean(navigator.userAgentData?.brands?.some(brand => /Chromium|Google Chrome|Microsoft Edge/i.test(brand.brand)));

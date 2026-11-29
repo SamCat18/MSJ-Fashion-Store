@@ -3,6 +3,9 @@
 window.MSJLayout = (() => {
   // Tema elegido por el cliente, aplicado antes de pintar la cabecera para evitar el destello claro→oscuro (campaigns.js lo gestiona después).
   try { const theme = localStorage.getItem('msj-theme'); document.documentElement.classList.toggle('msj-dark', theme === 'dark'); document.documentElement.classList.toggle('msj-bw', theme === 'bw'); } catch {}
+  // Al recargar, la página empieza arriba. Si el navegador intentara volver a la posición anterior, lo haría antes de que
+  // carguen los productos (la página aún es corta) y se quedaría pegado al pie de página.
+  try { if (!location.hash && performance.getEntriesByType('navigation')[0]?.type === 'reload') { history.scrollRestoration = 'manual'; scrollTo(0, 0); } } catch {}
   const data = window.MSJ_DATA;
   const nav = document.body.dataset.nav || '';
   const catName = slug => data.categories.find(category => category.slug === slug)?.name || slug;

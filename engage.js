@@ -382,8 +382,9 @@ window.MSJEngage = (() => {
       sheet.querySelector('.st-note')?.classList.add('flash');
       return;
     }
+    const leavingObsidiana = UI.read().surface === 'obsidiana' && draft.surface !== 'obsidiana';
     UI.saveLocal(draft);
-    UI.apply(draft, document.documentElement, {vip});
+    UI.apply(draft, document.documentElement, {vip, syncTheme: true, leavingObsidiana});
     setTimeout(celebrate, 600);
     const client = app().client;
     if (client && app().user) {
