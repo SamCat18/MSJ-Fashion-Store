@@ -168,6 +168,7 @@ window.MSJExplorer = (() => {
     ocasion: {label: 'Ocasión', param: 'col', options: [['', 'Todas'], ...data.collections.map(collection => [collection.slug, collection.name])]},
     precio: {label: 'Precio', param: 'max', options: [['', 'Cualquier precio'], ['50', 'Hasta S/ 50'], ['100', 'Hasta S/ 100'], ['200', 'Hasta S/ 200'], ['300', 'Hasta S/ 300']]},
     marca: {label: 'Marca', param: 'b', options: [['', 'Todas'], ...data.brands.map(brand => [brand.slug, brand.name])]},
+    talla: {label: 'Talla', param: 't', options: [['', 'Todas'], ...['XS', 'S', 'M', 'L', 'XL', 'XXL'].map(size => [size, size])]},
     color: {label: 'Color', param: 'q', options: [['', 'Todos'], ...colors.map(([name]) => [name, name[0].toUpperCase() + name.slice(1)])]}
   };
   function chipLabel(key) {
@@ -186,7 +187,7 @@ window.MSJExplorer = (() => {
       <button type="button" class="cc-chip strong" data-cc="ordenar" aria-haspopup="menu">Ordenar por: ${escape((sorts.find(([value]) => value === sort) || sorts[0])[1])} ▾</button>
       ${Object.keys(chipMenus).map(key => `<button type="button" class="cc-chip${chipLabel(key) !== chipMenus[key].label ? ' on' : ''}" data-cc="${key}" aria-haspopup="menu">${escape(chipLabel(key))} ▾</button>`).join('')}
       <a class="cc-chip festive" href="navidad.html">🎄 Día festivo</a>
-      ${['a', 'col', 'max', 'b', 'q', 'c'].some(key => params.get(key)) ? '<a class="cc-chip clear" href="tienda.html">✕ Limpiar</a>' : ''}
+      ${['a', 'col', 'max', 'b', 'q', 'c', 't'].some(key => params.get(key)) ? '<a class="cc-chip clear" href="tienda.html">✕ Limpiar</a>' : ''}
     </div>`);
   }
   let chipMenu = null;

@@ -127,5 +127,23 @@ window.MSJLayout = (() => {
   const backToTop = document.getElementById('back-to-top');
   addEventListener('scroll', () => { backToTop.hidden = scrollY < 900; }, { passive: true });
   backToTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+  // Aviso de almacenamiento del navegador: sale una vez y se oculta para siempre al pulsar «Entendido».
+  let cookiesOk = false;
+  try { cookiesOk = localStorage.getItem('msj-cookies') === 'ok'; } catch {}
+  if (!cookiesOk) {
+    document.head.insertAdjacentHTML('beforeend', `<style>
+      .cookie-notice{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:14px;width:min(640px,calc(100% - 24px));padding:12px 12px 12px 18px;border:1px solid var(--line,#e4dccb);border-radius:18px;background:#fffdf9;color:var(--ink,#171715);font-size:13px;line-height:1.4;box-shadow:0 12px 30px -14px #17171580}
+      .cookie-notice p{margin:0;flex:1}
+      .cookie-notice a{text-decoration:underline}
+      .cookie-notice button{flex:none;min-height:36px;padding:0 18px;border:0;border-radius:999px;background:#171715;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+      @media(max-width:900px){.cookie-notice{bottom:calc(96px + env(safe-area-inset-bottom))}}
+    </style>`);
+    document.body.insertAdjacentHTML('beforeend', '<div class="cookie-notice" id="cookie-notice" role="region" aria-label="Aviso de almacenamiento"><p>Usamos el almacenamiento de tu navegador para tu bolsa, favoritos y preferencias. <a href="legal.html#privacidad">Política de privacidad</a></p><button type="button">Entendido</button></div>');
+    const notice = document.getElementById('cookie-notice');
+    notice.querySelector('button').addEventListener('click', () => {
+      try { localStorage.setItem('msj-cookies', 'ok'); } catch {}
+      notice.remove();
+    });
+  }
   return {renderFooter, closeMenu, menus, catName};
 })();
